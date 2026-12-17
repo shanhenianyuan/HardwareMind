@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>HardwareMind · 环境探测</title>
+  <title>HardwareMind · Hardware profile</title>
   <style>
     * {
       box-sizing: border-box;
@@ -294,13 +294,35 @@
         font-size: 24px;
       }
     }
+    summary {
+      cursor: pointer;
+      margin-top: 12px;
+    }
+    pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    dt {
+      flex-shrink: 1;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    dd {
+      min-width: 0;
+    }
+    #results dl {
+      grid-template-columns: 1fr;
+    }
+    #results small {
+      font-size: 12px;
+    }
   </style>
   <header>
     <div>
       <div class="logo"><i id="mark"></i>HardwareMind</div>
-      <button id="load" title="导入报告">导入报告</button
+      <button id="load" title="Import report">Import report</button
       ><input type="file" hidden id="file" accept=".json" />
-      <button id="save" title="导出 JSON" disabled>导出 JSON</button>
+      <button id="save" title="Export JSON" disabled>Export JSON</button>
     </div>
   </header>
   <main>
@@ -366,28 +388,53 @@
         </g>
       </svg>
       <div>
-        <div class="badge" id="status">正在探测</div>
-        <h1 id="name">计算环境</h1>
+        <div class="badge" id="status">Scanning</div>
+        <h1 id="name">Compute environment</h1>
         <div class="meta" id="meta"></div>
-        <button id="scan">重新探测</button>
+        <button id="scan">Rescan</button>
       </div>
     </section>
     <p role="alert" id="error"></p>
     <div id="summary" class="grid"></div>
-    <article style="padding-top:20px">
-      <div class="flex" style="justify-content:space-between;flex-wrap:wrap">
-        <b style="font-size:18px">性能压测</b>
-        <button id="bench" disabled style="background:#143151;color:white">开始压测</button>
+    <article style="padding-top: 20px">
+      <div class="flex" style="justify-content: space-between; flex-wrap: wrap">
+        <b style="font-size: 18px">Performance benchmarks</b>
+        <label
+          >Scope
+          <select
+            id="scope"
+            style="padding: 8px; border: 1px solid #dae1ea; border-radius: 8px"
+          >
+            <option value="">All workloads</option>
+            <option value="/gpu">GPU only</option>
+          </select></label
+        >
+        <button id="bench" disabled style="background: #143151; color: white">
+          Run benchmarks
+        </button>
       </div>
-      <p id="hint">会占用处理器、可用 GPU 和内存，每个路径写入并清理 64 MiB 临时文件。配置对端后上传 256 MiB。请在空闲时运行。</p>
+      <p id="hint">
+        Run on an idle host. GPU-only mode skips host benchmarks. Full tests use
+        CPU, GPU and memory, write a temporary 64 MiB file per path and upload
+        256 MiB if a peer is configured.
+      </p>
       <div id="results" aria-live="polite"></div>
+    </article>
+    <article>
+      <details id="gpuProfile">
+        <summary style="padding-top: 20px; cursor: pointer; font-weight: 600">
+          GPU architecture and toolchain
+        </summary>
+        <div id="architecture"></div>
+      </details>
     </article>
     <article>
       <nav></nav>
       <div id="detail"></div>
     </article>
     <footer>
-      硬件快照仅展示目标环境可见资源。链路速率为设备报告值，流量为累计值。
+      Only visible resources are listed. Link rates are device reports. Traffic
+      counters are cumulative.
     </footer>
   </main>
   <script>
@@ -408,22 +455,25 @@
       $(id).insertAdjacentHTML("afterbegin", icon(i + 4)),
     );
     const esc = (x) =>
-      String(x ?? "未知")
+      String(x ?? "Unknown")
         .replaceAll("&", "&amp;")
         .replaceAll("<", "&lt;")
         .replaceAll(">", "&gt;");
     const size = (x) =>
-      x == null ? "未知" : +(x / 2 ** 30).toFixed(2) + " GiB";
-    const unit = (x, u) => (x == null ? "未知" : x + u);
+      x == null ? "Unknown" : +(x / 2 ** 30).toFixed(2) + " GiB";
+    const unit = (x, u) => (x == null ? "Unknown" : x + u);
     const rows = (obj) =>
       "<dl>" +
       Object.entries(obj)
-        .map(([k, v]) => "<div><dt>" + k + "</dt><dd>" + esc(v) + "</dd></div>")
+        .map(
+          ([k, v]) =>
+            "<div><dt>" + esc(k) + "</dt><dd>" + esc(v) + "</dd></div>",
+        )
         .join("") +
       "</dl>";
     let report,
       tab = 0;
-    const titles = ["处理器与内存", "加速卡", "网络接口", "存储路径"];
+    const titles = ["CPU and memory", "Accelerators", "Interfaces", "Storage"];
     titles.forEach((t, i) => {
       let b = document.createElement("button");
       b.textContent = t;
@@ -446,15 +496,16 @@
             esc(c.model) +
             "</h3>" +
             rows({
-              架构: c.arch,
-              "可见逻辑 CPU": c.threads,
-              "有效 CPU 配额": c.cpu,
-              内存容量: size(c.memory),
-              内存可用估计: size(c.available),
-              "Linux 内核": report.kernel,
+              Architecture: c.arch,
+              "Logical CPUs": c.threads,
+              "Effective CPUs": c.cpu,
+              Memory: size(c.memory),
+              Available: size(c.available),
+              "Linux kernel": report.kernel,
             }) +
-            "<h3>计算指令集</h3>" +
-            (c.isa.map((x) => "<span>" + esc(x) + "</span>").join("") || "未知")
+            "<h3>Instruction sets</h3>" +
+            (c.isa.map((x) => "<span>" + esc(x) + "</span>").join("") ||
+              "Unknown")
           : groups[tab]
               .map(
                 (x) =>
@@ -464,43 +515,43 @@
                   rows(
                     tab === 1
                       ? {
-                          "PCI 地址": x.bus,
-                          驱动: x.driver,
-                          显存: size(x.memory),
-                          空闲显存: size(x.free),
-                          "CUDA 计算能力": x.capability,
-                          "GPU 使用率": unit(x.utilization, "%"),
-                          功率上限: unit(x.watts, " W"),
-                          "PCIe 链路": x.link ? x.link + " ×" + x.width : null,
-                          "NUMA 节点": x.numa === "-1" ? null : x.numa || null,
+                          "PCI address": x.bus,
+                          Driver: x.driver,
+                          VRAM: size(x.memory),
+                          Free: size(x.free),
+                          "Compute capability": x.capability,
+                          "GPU utilization": unit(x.utilization, "%"),
+                          Power: unit(x.watts, " W"),
+                          "PCIe link": x.link ? x.link + " ×" + x.width : null,
+                          "NUMA node": x.numa === "-1" ? null : x.numa || null,
                         }
                       : tab === 2
                         ? {
-                            状态: x.state,
-                            链路速率: unit(x.mbps, " Mbps"),
+                            State: x.state,
+                            Speed: unit(x.mbps, " Mbps"),
                             MTU: x.mtu,
-                            "RDMA 设备": x.rdma ? "可见" : "未发现",
-                            接收: unit(x.rx, " B"),
-                            发送: unit(x.tx, " B"),
+                            "RDMA device": x.rdma ? "Visible" : "Not detected",
+                            Received: unit(x.rx, " B"),
+                            Sent: unit(x.tx, " B"),
                           }
                         : {
-                            文件系统: x.fs,
-                            挂载点: x.mount,
-                            总容量: size(x.total),
-                            可用空间: size(x.free),
-                            介质:
+                            Filesystem: x.fs,
+                            Mount: x.mount,
+                            Capacity: size(x.total),
+                            Free: size(x.free),
+                            Medium:
                               x.rotational == null
                                 ? null
                                 : x.rotational
-                                  ? "旋转介质"
-                                  : "非旋转介质",
+                                  ? "Rotational"
+                                  : "Solid state",
                           },
                   ),
               )
               .join("") ||
-            "<p>未发现可见的" +
-              titles[tab] +
-              "。请检查设备映射和访问权限。</p>";
+            "<p>No visible " +
+              titles[tab].toLowerCase() +
+              ". Check device mappings and permissions.</p>";
     }
     function show(r, local) {
       if (
@@ -511,38 +562,44 @@
         ) ||
         !Number.isFinite(Date.parse(r.timestamp))
       )
-        throw Error("报告格式无效");
+        throw Error("Invalid report");
       const c = r.compute,
         d = r.disks[0];
-      $("status").textContent = local ? "本机环境 · 探测完成" : "离线报告";
+      $("status").textContent = local
+        ? "Local / Scan complete"
+        : "Imported report";
       $("name").textContent = r.name;
       $("meta").textContent =
         "Linux / " +
         c.arch +
-        "　 ·　 " +
+        "  ·  " +
         new Date(r.timestamp).toLocaleString() +
-        "　 ·　 耗时 " +
+        "  ·  Scan " +
         r.ms +
         " ms";
       $("error").textContent = r.warnings.join(" · ");
       $("summary").innerHTML = [
-        [c.cpu + " 核", c.model],
-        [size(c.memory), "可用约 " + size(c.available)],
-        [r.cards.length + " 张", r.cards[0]?.model ?? "未发现可见加速卡"],
+        [c.cpu + " CPUs", c.model],
+        [size(c.memory), "Available: " + size(c.available)],
+        [r.cards.length + "", r.cards[0]?.model ?? "No accelerators detected"],
         [
-          r.networks.length + " 个",
-          r.networks.filter((n) => n.state === "up").length + " 个接口已连接",
+          r.networks.length + "",
+          r.networks.filter((n) => n.state === "up").length + " online",
         ],
-        [size(d?.free), d ? d.fs + " · 共 " + size(d.total) : "未获取路径"],
+        [size(d?.free), d ? d.fs + " · Total " + size(d.total) : "No path"],
       ]
         .map(
           ([v, s], i) =>
             '<div class="tile"><div class="label"><i>' +
             icon([0, 1, 0, 2, 3][i]) +
             "</i>" +
-            ["CPU 配额", "内存容量", "加速卡", "网络接口", "首路径可用空间"][
-              i
-            ] +
+            [
+              "CPU quota",
+              "Memory",
+              "Accelerators",
+              "Interfaces",
+              "Free on first path",
+            ][i] +
             "</div><strong>" +
             esc(v) +
             "</strong><small>" +
@@ -550,58 +607,129 @@
             "</small></div>",
         )
         .join("");
-      $("bench").disabled = !local;
+      $("scope").disabled = $("bench").disabled = !local;
       $("hint").hidden = !local;
       $("results").innerHTML = Array.isArray(r.benchmarks)
-        ? r.benchmarks.map(item => {
-            const state = {ok:"已完成", error:"失败", skipped:"已跳过"}[item.status];
-            const metrics = Object.entries(item.rates || {}).map(([key, rate]) =>
-              "<div><dt>" + esc(key) + "</dt><dd>" + esc(rate.value) + " " +
-              esc(rate.unit) + "</dd></div>").join("");
-            const samples = Object.values(item.rates || {}).filter(rate => Array.isArray(rate.samples))
-              .map(rate => " · 三轮取中位数（" + esc(rate.samples.join(" / ")) + "）").join("");
-            return '<section style="border-top:1px solid #e0e6ef;padding:14px 0;overflow-wrap:anywhere"><b>' +
-              esc(item.name) + '</b> <span>' + esc(state) + " · " + esc(item.seconds) +
-              " s</span><dl>" + metrics + "</dl><small>" + esc(item.note) + samples + "</small></section>";
-          }).join("")
-        : local ? "" : "此报告未包含压测结果";
+        ? r.benchmarks
+            .map((item) => {
+              const state = {
+                ok: "Complete",
+                error: "failed",
+                skipped: "Skipped",
+              }[item.status];
+              const metrics = Object.entries(item.rates || {})
+                .map(
+                  ([key, rate]) =>
+                    "<div><dt>" +
+                    esc(key) +
+                    "</dt><dd><b>" +
+                    esc(rate.value) +
+                    " " +
+                    esc(rate.unit) +
+                    "</b>" +
+                    (rate.samples
+                      ? "<br><small>" +
+                        esc(rate.samples.join(" / ")) +
+                        "</small>"
+                      : "") +
+                    "</dd></div>",
+                )
+                .join("");
+              const extra = Object.keys(item.details || {}).length
+                ? "<details><summary>Runtime and kernel details</summary><pre>" +
+                  esc(JSON.stringify(item.details, null, 2)) +
+                  "</pre></details>"
+                : "";
+              return (
+                '<section style="border-top:1px solid #e0e6ef;padding:14px 0;overflow-wrap:anywhere"><b>' +
+                esc(item.name) +
+                "</b> <span>" +
+                esc(state) +
+                " / " +
+                esc(item.seconds) +
+                " s</span><p>" +
+                esc(item.note) +
+                "</p><dl>" +
+                metrics +
+                "</dl>" +
+                extra +
+                "</section>"
+              );
+            })
+            .join("")
+        : local
+          ? ""
+          : "No benchmark data in this report";
+      const profile = r.gpu || {};
+      $("architecture").innerHTML =
+        "<h3>Compiler and library versions</h3>" +
+        (Object.keys(profile.toolchain || {}).length
+          ? rows(profile.toolchain)
+          : "<p>No toolchain detected</p>") +
+        (profile.driver_error
+          ? "<p>" + esc(profile.driver_error) + "</p>"
+          : "") +
+        (profile.devices || [])
+          .map(
+            (device) =>
+              "<h3>CUDA " +
+              esc(device.index) +
+              " / " +
+              esc(device.model) +
+              " / " +
+              esc(device.bus) +
+              " / CC " +
+              esc(device.capability) +
+              "</h3>" +
+              Object.entries(device.groups)
+                .map(
+                  ([label, fields]) =>
+                    "<h4>" + esc(label) + "</h4>" + rows(fields),
+                )
+                .join(""),
+          )
+          .join("");
       report = r;
       details();
       $("save").disabled = false;
     }
     $("bench").onclick = async () => {
-      for (const id of ["load", "save", "scan", "bench"]) $(id).disabled = true;
-      $("bench").textContent = "压测中…";
-      $("status").textContent = "正在执行本机压测";
+      for (const id of ["load", "save", "scan", "bench", "scope"])
+        $(id).disabled = true;
+      $("bench").textContent = "Running…";
+      $("status").textContent = "Running local benchmarks";
       try {
-        const res = await fetch("/api/benchmark", {
-          method: "POST", headers: {"X-HardwareMind":"benchmark"}
+        const res = await fetch("/api/benchmark" + $("scope").value, {
+          method: "POST",
+          headers: { "X-HardwareMind": "benchmark" },
         });
         if (!res.ok) throw Error();
         show(await res.json(), true);
-        $("status").textContent = "本机环境 · 压测结束";
+        $("status").textContent = "Local / Benchmarks finished";
       } catch {
-        $("status").textContent = "压测请求失败";
-        $("error").textContent = "请检查本机服务或稍后再试。已有数据未更新。";
+        $("status").textContent = "Benchmark request failed";
+        $("error").textContent =
+          "Check the server and retry. Previous results retained.";
       } finally {
-        $("bench").textContent = "重新压测";
-        for (const id of ["load", "save", "scan", "bench"]) $(id).disabled = false;
+        $("bench").textContent = "Run again";
+        for (const id of ["load", "save", "scan", "bench", "scope"])
+          $(id).disabled = false;
       }
     };
     $("scan").onclick = async () => {
       const wasDisabled = $("bench").disabled;
       $("bench").disabled = true;
       $("load").disabled = $("scan").disabled = true;
-      $("status").textContent = "正在探测本机";
+      $("status").textContent = "Scanning host";
       try {
         let res = await fetch("/api/scan");
         if (!res.ok) throw Error();
         show(await res.json(), true);
       } catch {
         $("bench").disabled = wasDisabled;
-        $("status").textContent = "探测失败";
+        $("status").textContent = "Scan failed";
         $("error").textContent =
-          "无法读取本机数据，请检查探测服务后重试。已有数据未更新。";
+          "Check the server and retry. Previous results retained.";
       } finally {
         $("load").disabled = $("scan").disabled = false;
       }
@@ -622,7 +750,7 @@
       try {
         show(JSON.parse(await e.target.files[0].text()), false);
       } catch {
-        $("error").textContent = "无法导入，请选择 HardwareMind JSON 报告。";
+        $("error").textContent = "Select a valid HardwareMind JSON report.";
       }
       e.target.value = "";
     };

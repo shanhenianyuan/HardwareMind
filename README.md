@@ -1,60 +1,62 @@
 # HardwareMind
 
-Intelligent awareness of hardware compute characteristics for optimizing model execution strategies.
+Profile Linux hosts for model execution. HardwareMind combines device inventory, GPU microbenchmarks and framework workloads in one portable JSON report. The local dashboard reads the same report as the CLI.
 
-> Research notes and materials — continuously updated.
+## Quick start
 
-## Linux 环境快速探测
+Use Python 3.10+ on the target host. Inventory and the dashboard use the standard library. Run from the repository or install the package with `python -m pip install .` to get the `hardwaremind` command.
 
-在目标环境中使用 Python 3.10+，无需第三方包、管理员权限或外部服务。
-
-```bash
-python3 hardwaremind.py --name '当前计算环境'
+```sh
+python -m hardwaremind --name inference-01 --port 8765
+python -m hardwaremind --json > inventory.json
+python -m hardwaremind --gpu-only --gpu 0 > gpu.json
+python -m hardwaremind --benchmark --path . --path /tmp > full.json
 ```
 
-浏览器访问本机 `127.0.0.1:8765`，打开页面时自动扫描，点击「重新探测」刷新本机快照。可通过 `--port` 修改端口。服务仅监听回环地址，无身份认证，请勿直接暴露到公网。
+Open `http://127.0.0.1:8765` on the host. The dashboard starts with a read-only scan. Select **GPU only** or **All workloads** and click **Run benchmarks** on an idle host. Export results before rescanning. Imported reports stay in the browser. A rescan returns to the local host. Reports include machine identifiers and paths. Keep the unauthenticated server on loopback.
 
-默认探测当前目录的文件系统。可重复指定 `--path` 检查模型、缓存和数据集目录。不同路径可能共享同一存储，容量不能直接相加。
+### Optional dependencies
 
-### 其他环境
+| Workload | Setup |
+| --- | --- |
+| CPU FP32 matrix multiplication | `python -m pip install '.[cpu]'` |
+| GPU tensor and layout tests | Install a [PyTorch build](https://pytorch.org/get-started/locally/) matching CUDA or ROCm. Verify `torch.cuda.is_available()`. |
+| CUDA instruction and memory tests | Install a compatible NVIDIA driver, CUDA toolkit with NVRTC and CuPy. For CUDA 12 use `python -m pip install '.[cuda12]'`. Install only one CuPy distribution. |
+| NVIDIA telemetry | Make the GPU and nvidia-smi visible to the process. Driver attributes also use libcuda.so.1. |
 
-只需将 hardwaremind.py 放到目标机器，在目标机器执行以下命令，然后将结果文件传回本机，在仪表盘中选择「导入报告」。导入在浏览器内完成，重新探测会返回仪表盘服务所在机器。报告包含主机名、目录和硬件信息，请按内部资产信息保管。
+Each optional backend runs independently. Inspect every workload status. A successful CLI exit means a report was produced, even when a workload failed or was skipped. Use the visible runtime ordinal for `--gpu`. Repeat per device and match PCI addresses when visibility masks remap devices.
 
-```bash
-python3 hardwaremind.py --name inference-01 --path . --path /tmp --json > environment.json
+## GPU coverage
+
+| Layer | Evidence |
+| --- | --- |
+| Driver | SM count, warp width, launch limits, register and shared memory budgets, L1 support, L2 capacity, clocks, memory bus, ECC and copy engines |
+| Core execution | Four FP32 FMA chains per lane, warp XOR shuffle with add, packed float4 add |
+| Matrix instructions | Explicit warp-level FP16 inputs and FP32 accumulation using m16n8k16 MMA on CUDA compute capability 8.0+ |
+| GEMM | FP64, FP32, FP16, BF16 and TF32-allowed modes where available. Compare contiguous and transposed operands, square, skinny and misaligned shapes |
+| Layout | Strided FP32 vector reads and bidirectional FP16 NCHW / NHWC conversion |
+| Memory | Shared-memory read strides, randomized dependent loads from 16 KiB to 64 MiB, device copies and pinned host transfers |
+| Toolchain | Compiler versions, framework build targets, runtime versions, NVRTC options and per-kernel resource attributes |
+
+CUDA driver and custom instruction probes are NVIDIA-specific. PyTorch workloads can also run on ROCm. PCI enumeration alone cannot establish framework support. See [measurement methodology](ARCHITECTURE.md) before comparing systems.
+
+## Host workloads
+
+CPU and memory inventory uses Linux affinity, procfs and cgroup v2 limits at the mount root. Nested or legacy groups can reduce actual capacity. CPU GEMM and a single-thread 96 MiB memory copy use warmup followed by the median of three intervals of at least 0.5 s.
+
+Each configured directory receives a temporary 64 MiB direct I/O file. Sequential writes include fsync. Reads use the same file. The 1 MiB random block repeats. Virtualization, caching below the filesystem and deduplication can affect results. Multiple paths may share capacity.
+
+Network inventory reports cumulative byte counters and link metadata. For a TCP upload, run the receiver on an authorized peer in an isolated network. Restrict TCP port 18765 to the sender. Replace the example address with the receiver's IPv4 address.
+
+```sh
+# Receiver
+python -m hardwaremind --receive 192.168.1.20
+# Sender
+python -m hardwaremind --benchmark --peer 192.168.1.20
 ```
 
-### 数据范围
+The unauthenticated receiver waits 60 seconds for one connection and discards 256 MiB. Start it closer to the network phase if GPU compilation takes longer. The single-stream result includes the completion acknowledgement. Local loopback does not measure NIC throughput.
 
-- CPU 和内存来自 procfs、进程亲和性和挂载根目录的 cgroup v2 配额。嵌套组或 cgroup v1 可能高估容量。内存余量按系统可用量与组内剩余配额取较小值。
-- 扫描 sysfs 的显示和计算加速类 PCI 设备，可能包含仅显示用途的设备。可见不代表模型框架可用。NVIDIA 通过兼容的 nvidia-smi 读取 CUDA 计算能力、显存、利用率与功率上限，查询限时三秒。其他设备仅显示系统公开的基本参数。容器需要映射相应设备与驱动。
-- 网卡统计排除 lo。RDMA 标志来自设备目录，不验证端到端通信。存储介质来自块设备队列，虚拟挂载可能无法识别。
-- 默认只读枚举，需手动启动压测。若路径指向失联的网络文件系统，系统调用可能阻塞。
+## Validation
 
-运行 `python3 -m unittest -v` 验证探测器。仪表盘提供 `GET /api/scan` 返回与 CLI 相同的版本 1 JSON，同时扫描会返回 HTTP 429。
-
-## 实测性能
-
-压测时将 benchmarks.py 与 hardwaremind.py 放在同一目录。在仪表盘点击「开始压测」，或直接运行以下命令。CPU 矩阵测试需要 NumPy，GPU 测试需要与驱动匹配的 PyTorch。缺失依赖时对应项跳过，其余继续。
-
-```bash
-python3 hardwaremind.py --benchmark --gpu 0 --path . > benchmark.json
-```
-
-- CPU 使用 NumPy FP32 方阵乘法，GPU 使用指定 PyTorch 可见设备执行 FP16 方阵乘法并同步。按每次 2N³ 次浮点操作估算。内存测试使用单线程复制 96 MiB，仅计有效载荷。以上均预热一次，再进行三轮至少 0.5 秒的测试，取中位数。
-- 每个路径顺序写入并回读 64 MiB 匿名临时文件，使用相同的随机 1 MiB 数据块、队列深度 1、直接 I/O 和写后 fsync。文件系统不支持时不回退到缓存模式。虚拟化、底层缓存及去重仍会影响结果。
-- 在空闲环境运行。每项独立子进程，超时 25 秒。结果是当前负载下的短时吞吐量，不能推算长时间稳定性、模型请求速度或硬件峰值。导出 JSON 保留样本，重新探测会替换当前报告。
-
-### 两机网络
-
-仅在可信隔离网络使用。接收端无认证，限制防火墙只允许测试机访问 TCP 18765。在授权接收机上运行下列命令，将示例地址替换为接收机实际 IPv4 地址。
-
-```bash
-python3 hardwaremind.py --receive 192.168.1.20
-```
-
-60 秒内在发送机运行以下命令，或用同一 --peer 参数启动仪表盘再点击压测。接收机只接收一次 256 MiB 数据，不落盘，重测前需重新启动。结果为单向 TCP 应用层吞吐，含末尾确认。回环测试仅验证流程。
-
-```bash
-python3 hardwaremind.py --benchmark --peer 192.168.1.20
-```
+Run `python -m unittest -v`. Set `NVRTC_LIBRARY` to the absolute path of libnvrtc.so to compile the probes for compute_80 and compute_90 offline. With ptxas on PATH the test also assembles both targets. Hardware validation requires a separate run of `--gpu-only` on a compatible device.

@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
+from .gpu.backends import discover, grade
 from .inventory import scan
 from .runner import run
 
@@ -24,4 +25,5 @@ class Target:
             report["benchmarks"] = run(
                 report, self.paths, self.peer, self.gpu, gpu_only=mode == "gpu"
             )
+        report["backends"] = grade(discover(), report.get("benchmarks", []))
         return report

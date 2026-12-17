@@ -1,5 +1,6 @@
 import argparse
 import json
+import os
 import platform
 from http.server import ThreadingHTTPServer
 from pathlib import Path
@@ -27,7 +28,14 @@ def main():
     parser.add_argument("--gpu", type=int, default=0)
     parser.add_argument("--peer", type=ipaddress.IPv4Address)
     parser.add_argument("--receive", type=ipaddress.IPv4Address)
+    parser.add_argument(
+        "--runtime",
+        choices=("auto", "npu", "musa", "mlu", "cuda"),
+        help="Select the PyTorch accelerator namespace for graph tests",
+    )
     args = parser.parse_args()
+    if args.runtime:
+        os.environ["HARDWAREMIND_RUNTIME"] = args.runtime
     if args.gpu < 0:
         parser.error("--gpu must be nonnegative")
     peer = str(args.peer) if args.peer else None

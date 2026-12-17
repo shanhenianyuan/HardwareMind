@@ -418,6 +418,7 @@
         CPU, GPU and memory, write a temporary 64 MiB file per path and upload
         256 MiB if a peer is configured.
       </p>
+      <div id="grades"></div>
       <div id="results" aria-live="polite"></div>
     </article>
     <article>
@@ -609,6 +610,29 @@
         .join("");
       $("scope").disabled = $("bench").disabled = !local;
       $("hint").hidden = !local;
+      $("grades").innerHTML = (r.backends || []).length
+        ? "<h3>Backend evidence</h3><p>E0 no evidence / E1 tools only / E2 validated / E3 validated and timed. Best observed case per layer. Expand for scope.</p>" +
+          r.backends
+            .map(
+              (row) =>
+                "<details><summary><span>" +
+                esc(row.grade) +
+                "</span> " +
+                esc(row.layer) +
+                " — " +
+                esc(row.role) +
+                "</summary><pre>" +
+                esc(
+                  JSON.stringify(
+                    { tools: row.tools, cases: row.evidence },
+                    null,
+                    2,
+                  ),
+                ) +
+                "</pre></details>",
+            )
+            .join("")
+        : "";
       $("results").innerHTML = Array.isArray(r.benchmarks)
         ? r.benchmarks
             .map((item) => {
@@ -627,6 +651,11 @@
                     " " +
                     esc(rate.unit) +
                     "</b>" +
+                    (rate.vs_eager
+                      ? "<br>" +
+                        esc(Number(rate.vs_eager).toFixed(2)) +
+                        "x vs eager"
+                      : "") +
                     (rate.samples
                       ? "<br><small>" +
                         esc(rate.samples.join(" / ")) +

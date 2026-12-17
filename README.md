@@ -60,3 +60,16 @@ The unauthenticated receiver waits 60 seconds for one connection and discards 25
 ## Validation
 
 Run `python -m unittest -v`. Set `NVRTC_LIBRARY` to the absolute path of libnvrtc.so to compile the probes for compute_80 and compute_90 offline. With ptxas on PATH the test also assembles both targets. Hardware validation requires a separate run of `--gpu-only` on a compatible device.
+
+## Cross-vendor profiling and backend grades
+
+See [compiler analysis, evidence levels and platform coverage](OPENASSEMBLER.md). Install the vendor-specific PyTorch distribution before running a device test. The CLI and dashboard accept the same runtime selection at startup.
+
+```sh
+python -m hardwaremind --runtime npu --gpu 0 --gpu-only > ascend.json
+python -m hardwaremind --runtime musa --gpu 0 --gpu-only > musa.json
+python -m hardwaremind --runtime mlu --gpu 0 --gpu-only > mlu.json
+python -m hardwaremind --runtime cuda --gpu 0 --gpu-only > compatible.json
+```
+
+The GPU graph worker tests a residual MLP and its constituent operations. A compatible Triton installation enables the RMS candidate. Inspect backends for device-scoped evidence and benchmarks for validation errors, case failures, timing samples, host submission costs and speedups. A scan without benchmarks can only report discovery. To run the optional offline DSL compilation test, install Triton 3.2 and set HM_TEST_TRITON=1. The CPU reference test requires PyTorch.

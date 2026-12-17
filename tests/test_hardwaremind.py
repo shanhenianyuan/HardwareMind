@@ -69,5 +69,5 @@ class BenchmarkTests(unittest.TestCase):
         result = run(report, ["/dev/null/invalid"], None, 0)
         self.assertEqual(
             [r["status"] for r in result],
-            ["skipped", "skipped", "skipped", "skipped", "error", "skipped"],
+            ["skipped", "skipped", "skipped", "skipped", "skipped", "error", "skipped"],
         )

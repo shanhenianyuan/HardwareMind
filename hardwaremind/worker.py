@@ -1,5 +1,6 @@
 import json
 import sys
+from contextlib import redirect_stdout
 
 from .runner import WORK
 from .workloads import Skip
@@ -7,7 +8,8 @@ from .workloads import Skip
 if __name__ == "__main__":
     name, arg = json.load(sys.stdin)
     try:
-        note, rates, *extra = WORK[name](arg)
+        with redirect_stdout(sys.stderr):
+            note, rates, *extra = WORK[name](arg)
         result = dict(
             status="ok", note=note, rates=rates, details=extra[0] if extra else {}
         )

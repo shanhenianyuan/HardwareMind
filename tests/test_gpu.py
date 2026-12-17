@@ -130,7 +130,8 @@ class ScopeTests(unittest.TestCase):
             execute.return_value.stdout = '{"status":"skipped","note":"fixture"}'
             result = Target("test", (Path.cwd(),), gpu=2).profile("gpu")
         self.assertEqual(
-            [x["name"] for x in result["benchmarks"]], ["GPU", "GPU kernels"]
+            [x["name"] for x in result["benchmarks"]],
+            ["GPU graph", "GPU", "GPU kernels"],
         )
         self.assertTrue(all(x["target"] == 2 for x in result["benchmarks"]))
-        self.assertEqual(execute.call_count, 2)
+        self.assertEqual(execute.call_count, 3)

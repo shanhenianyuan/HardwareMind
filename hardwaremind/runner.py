@@ -4,12 +4,14 @@ import subprocess
 import sys
 from time import perf_counter as clock
 
+from .gpu.graph import graph
 from .gpu.micro import kernels
 from .gpu.tensor import gpu
 from .workloads import MIB, cpu, disk, memory, network
 
 WORK = {
     "CPU": cpu,
+    "GPU graph": graph,
     "GPU": gpu,
     "GPU kernels": kernels,
     "Memory": memory,
@@ -26,19 +28,22 @@ def run(report, paths, peer, gpu_index, *, gpu_only=False):
         env[key] = str(threads)
     jobs = [
         ("CPU", threads),
+        ("GPU graph", gpu_index),
         ("GPU", gpu_index),
         ("GPU kernels", gpu_index),
         ("Memory", None),
     ]
     jobs.extend(("Storage", str(path)) for path in paths)
     jobs.append(("Network", peer))
+    if env.get("HARDWAREMIND_RUNTIME") in ("npu", "mlu", "musa"):
+        jobs = [job for job in jobs if job[0] not in ("GPU", "GPU kernels")]
     if gpu_only:
         jobs = [job for job in jobs if job[0].startswith("GPU")]
     results = []
     for name, arg in jobs:
         start = clock()
         if (
-            name in ("CPU", "GPU", "GPU kernels", "Memory")
+            name in ("CPU", "GPU graph", "GPU", "GPU kernels", "Memory")
             and (info["available"] or 0) < 512 * MIB
         ):
             result = dict(

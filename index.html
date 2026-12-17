@@ -1,0 +1,631 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>HardwareMind · 环境探测</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f4f6fa;
+      color: #14243c;
+      font:
+        14px system-ui,
+        sans-serif;
+    }
+    main,
+    header > div {
+      width: min(1120px, 92%);
+      margin: auto;
+    }
+    header {
+      background: white;
+      border-bottom: 1px solid #dee5ec;
+    }
+    header > div,
+    .flex,
+    button,
+    .logo,
+    .label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    header > div {
+      height: 74px;
+    }
+    .logo {
+      font: bold 22px Arial;
+      letter-spacing: -0.8px;
+      margin-right: auto;
+    }
+    .logo i {
+      background: #102747;
+      color: #54f4d2;
+      border-radius: 10px;
+      padding: 7px;
+      display: flex;
+    }
+    .logo svg {
+      width: 24px;
+      height: 24px;
+    }
+    svg {
+      width: 18px;
+      height: 18px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.7;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+    }
+    button {
+      background: white;
+      color: inherit;
+      border: 1px solid #dae1ea;
+      font: inherit;
+      font-weight: 550;
+      cursor: pointer;
+      border-radius: 8px;
+      padding: 10px 15px;
+      justify-content: center;
+    }
+    button:hover {
+      border-color: #009881;
+      color: #007965;
+    }
+    button:disabled {
+      opacity: 0.55;
+      cursor: wait;
+    }
+    .hero {
+      background: linear-gradient(110deg, #101d35, #133351);
+      color: white;
+      border-radius: 18px;
+      margin: 30px 0 20px;
+      padding: 32px 36px;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero > div {
+      position: relative;
+    }
+    .hero > svg {
+      position: absolute;
+      height: 100%;
+      width: 52%;
+      right: 0;
+      top: 0;
+      stroke: none;
+    }
+    .badge {
+      color: #68f1cf;
+      font: 600 12px monospace;
+      letter-spacing: 1px;
+    }
+    .badge:before {
+      content: "";
+      display: inline-block;
+      background: currentColor;
+      border-radius: 50%;
+      width: 7px;
+      height: 7px;
+      box-shadow: 0 0 0 4px #61ffd01c;
+      margin-right: 10px;
+    }
+    h1 {
+      font-size: 30px;
+      margin: 13px 0 6px;
+      overflow-wrap: anywhere;
+    }
+    .meta {
+      color: #bcccde;
+      font-size: 13px;
+      line-height: 1.8;
+    }
+    .hero button {
+      margin-top: 21px;
+      background: #57e4c6;
+      color: #082e39;
+      border: none;
+      padding: 11px 20px;
+    }
+    .hero button:hover {
+      background: #87f8de;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 16px;
+    }
+    .tile,
+    article {
+      background: white;
+      border: 1px solid #e0e6ef;
+      border-radius: 14px;
+      box-shadow: 0 3px 6px #13213803;
+    }
+    .tile {
+      padding: 20px;
+      min-width: 0;
+    }
+    .label {
+      font-weight: 550;
+      color: #4c5c72;
+    }
+    .label i {
+      padding: 8px;
+      display: flex;
+      background: #e9f1ff;
+      color: #346ed7;
+      border-radius: 9px;
+    }
+    .tile:nth-child(2) i {
+      background: #f1ecff;
+      color: #8254d9;
+    }
+    .tile:nth-child(3) i {
+      background: #def8f3;
+      color: #008c79;
+    }
+    .tile:nth-child(4) i {
+      background: #fff1df;
+      color: #be7016;
+    }
+    strong {
+      display: block;
+      font: 600 30px Arial;
+      margin: 15px 0 7px;
+    }
+    small {
+      color: #64748b;
+      font-size: 13px;
+      font-weight: 400;
+    }
+    .tile small {
+      display: block;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      overflow: hidden;
+    }
+    article {
+      margin: 22px 0;
+      padding: 0 26px 22px;
+    }
+    nav {
+      display: flex;
+      border-bottom: 1px solid #e5eaf1;
+      gap: 30px;
+      overflow: auto;
+    }
+    nav button {
+      border: none;
+      border-radius: 0;
+      padding: 19px 2px;
+      color: #64748b;
+      white-space: nowrap;
+    }
+    nav .active {
+      color: #007e70;
+      box-shadow: inset 0 -3px #09b49b;
+    }
+    h3 {
+      margin: 22px 0 12px;
+    }
+    dl {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1px 36px;
+      margin: 0;
+    }
+    dl div {
+      padding: 13px 0;
+      border-bottom: 1px solid #edf0f5;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    dt {
+      color: #63738b;
+      flex-shrink: 0;
+    }
+    dd {
+      margin: 0;
+      text-align: right;
+      overflow-wrap: anywhere;
+      font-weight: 500;
+    }
+    span {
+      display: inline-block;
+      padding: 5px 8px;
+      background: #eef4fa;
+      color: #34516f;
+      border-radius: 5px;
+      margin: 3px;
+      font: 12px monospace;
+    }
+    p {
+      color: #61738b;
+      line-height: 1.8;
+    }
+    footer {
+      padding-bottom: 30px;
+      color: #67778d;
+      font-size: 13px;
+    }
+    #error {
+      color: #ad4f11;
+    }
+    @media (max-width: 780px) {
+      .grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      dl {
+        grid-template-columns: 1fr;
+      }
+      .hero > svg {
+        opacity: 0.22;
+        width: 80%;
+      }
+      .hero {
+        padding: 22px;
+      }
+      .tile {
+        padding: 14px;
+      }
+      header button {
+        font-size: 0;
+        gap: 0;
+        padding: 10px;
+      }
+      nav {
+        gap: 18px;
+      }
+      article {
+        padding: 0 16px 16px;
+      }
+      h1 {
+        font-size: 24px;
+      }
+      strong {
+        font-size: 24px;
+      }
+    }
+  </style>
+  <header>
+    <div>
+      <div class="logo"><i id="mark"></i>HardwareMind</div>
+      <button id="load" title="导入报告">导入报告</button
+      ><input type="file" hidden id="file" accept=".json" />
+      <button id="save" title="导出 JSON" disabled>导出 JSON</button>
+    </div>
+  </header>
+  <main>
+    <section class="hero">
+      <svg
+        viewBox="0 0 540 240"
+        preserveAspectRatio="xMaxYMid slice"
+        aria-hidden="true"
+      >
+        <defs>
+          <pattern
+            id="grid"
+            width="56"
+            height="28"
+            patternUnits="userSpaceOnUse"
+          >
+            <path
+              d="M0 14L28 0 56 14 28 28Z"
+              stroke="#63bdea"
+              stroke-opacity=".16"
+              stroke-width=".7"
+            />
+          </pattern>
+          <linearGradient id="chip" x2="1" y2="1">
+            <stop stop-color="#67ffe4" />
+            <stop offset="1" stop-color="#087c9b" />
+          </linearGradient>
+          <radialGradient id="glow">
+            <stop stop-color="#18ddcd" stop-opacity=".45" />
+            <stop offset="1" stop-color="#117e99" stop-opacity="0" />
+          </radialGradient>
+          <g id="layer" stroke="#53e5d5" stroke-width="1">
+            <path fill="#123e58" d="M-104 0v11L0 63l104-52V0" />
+            <path fill="#144962" d="M0-52L104 0 0 52-104 0Z" />
+          </g>
+          <g id="wires" stroke="#4beed7" stroke-width="1" fill="none">
+            <path
+              d="M-65 10l-60 30h-65l-52 26M-40 24l-70 35h-45l-60 30M-86-4l-45 22h-76l-67-33M-94-14l-41 20h-50l-47-24"
+            />
+            <g fill="#72ffda">
+              <circle cx="-242" cy="66" r="3" />
+              <circle cx="-155" cy="59" r="3" />
+              <circle cx="-207" cy="18" r="3" />
+              <circle cx="-232" cy="-18" r="3" />
+            </g>
+          </g>
+        </defs>
+        <path fill="url(#grid)" d="M0 0h540v240H0z" />
+        <ellipse cx="308" cy="128" rx="220" ry="120" fill="url(#glow)" />
+        <g transform="translate(308 132)">
+          <use href="#wires" />
+          <use href="#wires" transform="scale(-1 -1)" />
+          <use href="#layer" y="14" />
+          <use href="#layer" y="-1" />
+          <use href="#layer" y="-16" />
+          <path fill="url(#chip)" d="M0-80L88-36 0 8-88-36Z" />
+          <path fill="#10445b" d="M0-70L68-36 0-2-68-36Z" />
+          <g transform="translate(0 -36) scale(1 .5) rotate(45)" fill="#77ffdd">
+            <path
+              d="M-28-28h25v25h-25zM3-28h25v25H3zM-28 3h25v25h-25zM3 3h25v25H3z"
+            />
+          </g>
+        </g>
+      </svg>
+      <div>
+        <div class="badge" id="status">正在探测</div>
+        <h1 id="name">计算环境</h1>
+        <div class="meta" id="meta"></div>
+        <button id="scan">重新探测</button>
+      </div>
+    </section>
+    <p role="alert" id="error"></p>
+    <div id="summary" class="grid"></div>
+    <article style="padding-top:20px">
+      <div class="flex" style="justify-content:space-between;flex-wrap:wrap">
+        <b style="font-size:18px">性能压测</b>
+        <button id="bench" disabled style="background:#143151;color:white">开始压测</button>
+      </div>
+      <p id="hint">会占用处理器、可用 GPU 和内存，每个路径写入并清理 64 MiB 临时文件。配置对端后上传 256 MiB。请在空闲时运行。</p>
+      <div id="results" aria-live="polite"></div>
+    </article>
+    <article>
+      <nav></nav>
+      <div id="detail"></div>
+    </article>
+    <footer>
+      硬件快照仅展示目标环境可见资源。链路速率为设备报告值，流量为累计值。
+    </footer>
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const paths = [
+      "M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3M19 9h3m-3 6h3",
+      "M2 6h20v11H2zM5 10v3m4-3v3m4-3v3m4-3v3M6 17v2m4-2v2m4-2v2m4-2v2",
+      "M9 3h6v6H9zM2 16h6v5H2zM16 16h6v5h-6zM12 9v4M5 16v-3h14v3",
+      "M3 4h18v7H3zM3 13h18v7H3zM6 7.5h2M6 16.5h2",
+      "M12 15V3m-5 5 5-5 5 5M4 14v6h16v-6",
+      "M12 3v12m-5-5 5 5 5-5M4 14v6h16v-6",
+      "M20 10a8 8 0 1 0 0 5M20 4v6h-6",
+    ];
+    const icon = (i) =>
+      '<svg viewBox="0 0 24 24"><path d="' + paths[i] + '"/></svg>';
+    $("mark").innerHTML = icon(0);
+    ["load", "save", "scan"].forEach((id, i) =>
+      $(id).insertAdjacentHTML("afterbegin", icon(i + 4)),
+    );
+    const esc = (x) =>
+      String(x ?? "未知")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;");
+    const size = (x) =>
+      x == null ? "未知" : +(x / 2 ** 30).toFixed(2) + " GiB";
+    const unit = (x, u) => (x == null ? "未知" : x + u);
+    const rows = (obj) =>
+      "<dl>" +
+      Object.entries(obj)
+        .map(([k, v]) => "<div><dt>" + k + "</dt><dd>" + esc(v) + "</dd></div>")
+        .join("") +
+      "</dl>";
+    let report,
+      tab = 0;
+    const titles = ["处理器与内存", "加速卡", "网络接口", "存储路径"];
+    titles.forEach((t, i) => {
+      let b = document.createElement("button");
+      b.textContent = t;
+      b.onclick = () => {
+        tab = i;
+        details();
+      };
+      document.querySelector("nav").append(b);
+    });
+    function details() {
+      if (!report) return;
+      const { compute: c, cards, networks, disks } = report;
+      document
+        .querySelectorAll("nav button")
+        .forEach((b, i) => b.classList.toggle("active", i === tab));
+      const groups = [[], cards, networks, disks];
+      $("detail").innerHTML =
+        tab === 0
+          ? "<h3>" +
+            esc(c.model) +
+            "</h3>" +
+            rows({
+              架构: c.arch,
+              "可见逻辑 CPU": c.threads,
+              "有效 CPU 配额": c.cpu,
+              内存容量: size(c.memory),
+              内存可用估计: size(c.available),
+              "Linux 内核": report.kernel,
+            }) +
+            "<h3>计算指令集</h3>" +
+            (c.isa.map((x) => "<span>" + esc(x) + "</span>").join("") || "未知")
+          : groups[tab]
+              .map(
+                (x) =>
+                  "<h3>" +
+                  esc([null, x.model, x.name, x.path][tab]) +
+                  "</h3>" +
+                  rows(
+                    tab === 1
+                      ? {
+                          "PCI 地址": x.bus,
+                          驱动: x.driver,
+                          显存: size(x.memory),
+                          空闲显存: size(x.free),
+                          "CUDA 计算能力": x.capability,
+                          "GPU 使用率": unit(x.utilization, "%"),
+                          功率上限: unit(x.watts, " W"),
+                          "PCIe 链路": x.link ? x.link + " ×" + x.width : null,
+                          "NUMA 节点": x.numa === "-1" ? null : x.numa || null,
+                        }
+                      : tab === 2
+                        ? {
+                            状态: x.state,
+                            链路速率: unit(x.mbps, " Mbps"),
+                            MTU: x.mtu,
+                            "RDMA 设备": x.rdma ? "可见" : "未发现",
+                            接收: unit(x.rx, " B"),
+                            发送: unit(x.tx, " B"),
+                          }
+                        : {
+                            文件系统: x.fs,
+                            挂载点: x.mount,
+                            总容量: size(x.total),
+                            可用空间: size(x.free),
+                            介质:
+                              x.rotational == null
+                                ? null
+                                : x.rotational
+                                  ? "旋转介质"
+                                  : "非旋转介质",
+                          },
+                  ),
+              )
+              .join("") ||
+            "<p>未发现可见的" +
+              titles[tab] +
+              "。请检查设备映射和访问权限。</p>";
+    }
+    function show(r, local) {
+      if (
+        r.version !== 1 ||
+        !Array.isArray(r.compute.isa) ||
+        ![r.cards, r.networks, r.disks, r.warnings].every(
+          (a) => Array.isArray(a) && a.every(Boolean),
+        ) ||
+        !Number.isFinite(Date.parse(r.timestamp))
+      )
+        throw Error("报告格式无效");
+      const c = r.compute,
+        d = r.disks[0];
+      $("status").textContent = local ? "本机环境 · 探测完成" : "离线报告";
+      $("name").textContent = r.name;
+      $("meta").textContent =
+        "Linux / " +
+        c.arch +
+        "　 ·　 " +
+        new Date(r.timestamp).toLocaleString() +
+        "　 ·　 耗时 " +
+        r.ms +
+        " ms";
+      $("error").textContent = r.warnings.join(" · ");
+      $("summary").innerHTML = [
+        [c.cpu + " 核", c.model],
+        [size(c.memory), "可用约 " + size(c.available)],
+        [r.cards.length + " 张", r.cards[0]?.model ?? "未发现可见加速卡"],
+        [
+          r.networks.length + " 个",
+          r.networks.filter((n) => n.state === "up").length + " 个接口已连接",
+        ],
+        [size(d?.free), d ? d.fs + " · 共 " + size(d.total) : "未获取路径"],
+      ]
+        .map(
+          ([v, s], i) =>
+            '<div class="tile"><div class="label"><i>' +
+            icon([0, 1, 0, 2, 3][i]) +
+            "</i>" +
+            ["CPU 配额", "内存容量", "加速卡", "网络接口", "首路径可用空间"][
+              i
+            ] +
+            "</div><strong>" +
+            esc(v) +
+            "</strong><small>" +
+            esc(s) +
+            "</small></div>",
+        )
+        .join("");
+      $("bench").disabled = !local;
+      $("hint").hidden = !local;
+      $("results").innerHTML = Array.isArray(r.benchmarks)
+        ? r.benchmarks.map(item => {
+            const state = {ok:"已完成", error:"失败", skipped:"已跳过"}[item.status];
+            const metrics = Object.entries(item.rates || {}).map(([key, rate]) =>
+              "<div><dt>" + esc(key) + "</dt><dd>" + esc(rate.value) + " " +
+              esc(rate.unit) + "</dd></div>").join("");
+            const samples = Object.values(item.rates || {}).filter(rate => Array.isArray(rate.samples))
+              .map(rate => " · 三轮取中位数（" + esc(rate.samples.join(" / ")) + "）").join("");
+            return '<section style="border-top:1px solid #e0e6ef;padding:14px 0;overflow-wrap:anywhere"><b>' +
+              esc(item.name) + '</b> <span>' + esc(state) + " · " + esc(item.seconds) +
+              " s</span><dl>" + metrics + "</dl><small>" + esc(item.note) + samples + "</small></section>";
+          }).join("")
+        : local ? "" : "此报告未包含压测结果";
+      report = r;
+      details();
+      $("save").disabled = false;
+    }
+    $("bench").onclick = async () => {
+      for (const id of ["load", "save", "scan", "bench"]) $(id).disabled = true;
+      $("bench").textContent = "压测中…";
+      $("status").textContent = "正在执行本机压测";
+      try {
+        const res = await fetch("/api/benchmark", {
+          method: "POST", headers: {"X-HardwareMind":"benchmark"}
+        });
+        if (!res.ok) throw Error();
+        show(await res.json(), true);
+        $("status").textContent = "本机环境 · 压测结束";
+      } catch {
+        $("status").textContent = "压测请求失败";
+        $("error").textContent = "请检查本机服务或稍后再试。已有数据未更新。";
+      } finally {
+        $("bench").textContent = "重新压测";
+        for (const id of ["load", "save", "scan", "bench"]) $(id).disabled = false;
+      }
+    };
+    $("scan").onclick = async () => {
+      const wasDisabled = $("bench").disabled;
+      $("bench").disabled = true;
+      $("load").disabled = $("scan").disabled = true;
+      $("status").textContent = "正在探测本机";
+      try {
+        let res = await fetch("/api/scan");
+        if (!res.ok) throw Error();
+        show(await res.json(), true);
+      } catch {
+        $("bench").disabled = wasDisabled;
+        $("status").textContent = "探测失败";
+        $("error").textContent =
+          "无法读取本机数据，请检查探测服务后重试。已有数据未更新。";
+      } finally {
+        $("load").disabled = $("scan").disabled = false;
+      }
+    };
+    $("save").onclick = () => {
+      let a = document.createElement("a");
+      a.href = URL.createObjectURL(
+        new Blob([JSON.stringify(report, null, 2)], {
+          type: "application/json",
+        }),
+      );
+      a.download = "hardwaremind.json";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    };
+    $("load").onclick = () => $("file").click();
+    $("file").onchange = async (e) => {
+      try {
+        show(JSON.parse(await e.target.files[0].text()), false);
+      } catch {
+        $("error").textContent = "无法导入，请选择 HardwareMind JSON 报告。";
+      }
+      e.target.value = "";
+    };
+    $("scan").click();
+  </script>
+</html>

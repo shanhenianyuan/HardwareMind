@@ -1,5 +1,5 @@
 # HardwareMind
 
-硬件相关研究笔记与资料库 —— 内容持续追加。
+Intelligent awareness of hardware compute characteristics for optimizing model execution strategies.
 
-> 具体内容整理中，将陆续补充。
+> Research notes and materials — continuously updated.
